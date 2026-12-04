@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Threat Hunt Console</title>
+  <meta name="description" content="A browser-based threat hunting simulator. Investigate a simulated intrusion with a Splunk-style query language.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b1328'/><path d='M16 6 26 16 16 26 6 16Z' fill='none' stroke='%23ffb43d' stroke-width='3'/></svg>">
+  <link rel="preload" href="fonts/tektur-500.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" title="All cases"><span class="logo" aria-hidden="true">◆</span>HUNT<span class="slash">//</span>CONSOLE</a>
+    <div class="case-title"><b id="case-name"></b><span id="case-meta"></span></div>
+    <div class="top-actions">
+      <div class="meter" title="Points for this case">
+        <span class="meter-label"><b id="score">0</b> / <span id="max-score">0</span> pts</span>
+        <span class="xp"><span id="xp-fill" style="width:0"></span></span>
+        <span class="lvl-chip" id="progress"></span>
+      </div>
+      <a class="btn ghost" href="index.html">All cases</a>
+      <button class="btn ghost icon-btn" id="theme-toggle" type="button" aria-label="Switch theme">☀</button>
+      <button class="btn ghost" id="btn-help" type="button">Syntax <kbd>?</kbd></button>
+      <button class="btn ghost" id="btn-reset" type="button">Reset</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="case" type="button">Case</button>
+        <button class="tab" data-tab="evidence" type="button">Report <span class="pill" id="pin-count">0</span></button>
+        <button class="tab" data-tab="detect" type="button">Detect <span class="pill" id="det-count">0</span></button>
+        <button class="tab" data-tab="decoder" type="button">Decoder</button>
+      </nav>
+
+      <section class="panel" id="tab-case">
+        <div class="briefing">
+          <h2>Briefing</h2>
+          <p id="briefing"></p>
+        </div>
+        <div class="obj-head"><h2>Objectives</h2><span id="obj-count"></span></div>
+        <ol class="questions" id="questions"></ol>
+      </section>
+
+      <section class="panel hidden" id="tab-evidence">
+        <div class="obj-head"><h2>Incident report</h2><span id="rep-status"></span></div>
+        <p class="muted small">Write it the way you'd hand it to your manager: what happened, how, what it affected, and what to do next. It saves as you type.</p>
+        <textarea id="writeup" rows="13" spellcheck="true" aria-label="Incident write-up"></textarea>
+        <ul class="checklist" id="checklist" aria-label="Report checklist"></ul>
+        <div class="row-actions">
+          <button class="btn primary" id="btn-export" type="button">Download report</button>
+          <button class="btn" id="btn-copy-notes" type="button">Copy report</button>
+          <button class="btn hidden" id="btn-cert-tab" type="button">Get certificate</button>
+        </div>
+        <div class="obj-head rep-tl"><h2>Evidence timeline</h2><button class="link" id="btn-clear-pins" type="button">Clear pins</button></div>
+        <p class="muted small">Expand any event and press "Pin as evidence" to add it here.</p>
+        <ol class="evidence" id="evidence"></ol>
+      </section>
+
+      <section class="panel hidden" id="tab-detect">
+        <div class="det-intro" id="det-intro"></div>
+        <ol class="detections" id="detections"></ol>
+      </section>
+
+      <section class="panel hidden" id="tab-decoder">
+        <p class="muted small">Paste encoded strings here. PowerShell <code>-enc</code> blobs are Base64-encoded UTF-16LE, and this detects that automatically.</p>
+        <textarea id="dec-in" rows="6" spellcheck="false" placeholder="Paste Base64, URL-encoded text, or a whole command line…"></textarea>
+        <div class="row-actions">
+          <button class="btn" data-dec="b64" type="button">Base64 decode</button>
+          <button class="btn" data-dec="url" type="button">URL decode</button>
+          <button class="btn" data-dec="defang" type="button">Defang</button>
+        </div>
+        <pre class="dec-out" id="dec-out"></pre>
+      </section>
+    </aside>
+
+    <main class="main">
+      <div class="qwrap">
+        <form class="qbar" id="qform" autocomplete="off">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <input id="q" type="text" spellcheck="false" placeholder='source=process parent=WINWORD.EXE   |   press / to focus' aria-label="Query"
+            role="combobox" aria-autocomplete="list" aria-controls="ac" aria-expanded="false">
+          <button class="btn primary" type="submit">Run</button>
+        </form>
+        <ul class="ac hidden" id="ac" role="listbox" aria-label="Suggestions"></ul>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="meta" id="meta"></div>
+      <div class="results" id="results"></div>
+    </main>
+  </div>
+
+  <div class="modal hidden" id="modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button class="modal-x" id="modal-x" type="button" aria-label="Close">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <template id="help-tpl">
+    <h2>Query syntax</h2>
+    <p class="muted">Search terms are combined with AND. Click any field value in the results to add it as a filter.</p>
+    <table class="help">
+      <tr><td><code>source=dns</code></td><td>Field equals value (case-insensitive)</td></tr>
+      <tr><td><code>cmd="*-enc*"</code></td><td>Wildcards with <code>*</code>. Quote values that contain spaces</td></tr>
+      <tr><td><code>user!=SYSTEM</code></td><td>Field does not equal value</td></tr>
+      <tr><td><code>bytes_out&gt;1000000</code></td><td>Comparisons: <code>&gt; &lt; &gt;= &lt;=</code>. Also works on time: <code>time&gt;=11:00</code></td></tr>
+      <tr><td><code>NOT dest_port=443</code></td><td>Negate the next term</td></tr>
+      <tr><td><code>source=dns OR source=email</code></td><td>OR between groups (AND binds tighter)</td></tr>
+      <tr><td><code>lsass</code></td><td>Free text, matches in any field</td></tr>
+    </table>
+    <h3>Pipe commands</h3>
+    <table class="help">
+      <tr><td><code>| stats count by host</code></td><td>Aggregate. Functions: <code>count dc() sum() avg() min() max() values()</code></td></tr>
+      <tr><td><code>| top dest_ip 5</code> · <code>| rare process</code></td><td>Most or least common values</td></tr>
+      <tr><td><code>| sort -bytes_out</code></td><td>Sort (<code>-</code> = descending)</td></tr>
+      <tr><td><code>| head 20</code> · <code>| tail 5</code></td><td>Limit results</td></tr>
+      <tr><td><code>| table time host cmd</code></td><td>Show only these columns</td></tr>
+      <tr><td><code>| dedup host</code></td><td>Keep the first event per value</td></tr>
+      <tr><td><code>| search user=svc_*</code></td><td>Filter again after other commands</td></tr>
+    </table>
+    <h3>Fields by source</h3>
+    <table class="help">
+      <tbody id="help-fields"></tbody>
+    </table>
+    <p class="muted small">Shortcuts: <kbd>/</kbd> focus query · <kbd>↑</kbd><kbd>↓</kbd> query history · <kbd>?</kbd> this help · <kbd>Esc</kbd> close</p>
+  </template>
+
+  <script src="js/core.js"></script>
+  <script src="js/query.js"></script>
+  <script src="js/cases/tutorial.js"></script>
+  <script src="js/cases/driftridge.js"></script>
+  <script src="js/cases/corvid.js"></script>
+  <script src="js/cases/halcyon.js"></script>
+  <script src="js/cases/lattice.js"></script>
+  <script src="js/cases/emberridge.js"></script>
+  <script src="js/cases/quillstone.js"></script>
+  <script src="js/detect.js"></script>
+  <script src="js/certificate.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

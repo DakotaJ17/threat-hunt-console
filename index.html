@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Threat Hunt Console</title>
+  <meta name="description" content="A browser-based threat hunting game. Pick a case and investigate a simulated intrusion with a Splunk-style query language.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b1328'/><path d='M16 6 26 16 16 26 6 16Z' fill='none' stroke='%23ffb43d' stroke-width='3'/></svg>">
+  <link rel="preload" href="fonts/tektur-500.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+</head>
+<body class="landing">
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="logo" aria-hidden="true">◆</span>HUNT<span class="slash">//</span>CONSOLE</a>
+    <div class="top-actions">
+      <div class="meter" id="hud-rank"></div>
+      <button class="btn ghost icon-btn" id="theme-toggle" type="button" aria-label="Switch theme">☀</button>
+      <a class="btn ghost" href="https://github.com/DakotaJ17/threat-hunt-console" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main class="land">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Hunt the attacker in the logs.</h1>
+        <p class="lede">Something has gone wrong at a company, and you're the analyst on shift. Query the logs, rebuild the attack step by step, and earn your way from Trainee to Threat Hunter.</p>
+        <div class="hero-actions" id="hero-actions"></div>
+        <p class="hero-meta" id="hero-meta"></p>
+      </div>
+      <figure class="ops-room" id="ops-room"></figure>
+    </section>
+
+    <section id="cases-sec">
+      <div class="sec-head">
+        <h2>Pick a case</h2>
+        <p>New to this? First Shift teaches you the console in about 10 minutes. Each case after that covers a different kind of attack.</p>
+      </div>
+      <div class="cases" id="cases"></div>
+    </section>
+
+    <section id="locker"></section>
+
+    <section id="how">
+      <div class="sec-head"><h2>How a case works</h2></div>
+      <ol class="steps">
+        <li><b>Read the briefing</b>What was reported, and which logs you have to work with.</li>
+        <li><b>Query the logs</b>Search, filter and pivot, like <code>source=auth result=failure | stats count by src_ip</code></li>
+        <li><b>Answer the objectives</b>Each one is a step in the attack. Hints are there if you're stuck, for 25 points.</li>
+        <li><b>Close the case</b>Pin evidence as you go, export your timeline, and get the full attack-chain report.</li>
+      </ol>
+      <p class="fine">Everything runs in your browser with no sign-up, and progress saves on this device. All companies, people, domains and IPs are fictional.</p>
+    </section>
+  </main>
+
+  <footer class="land-foot">
+    Built by Dakota Jackson, B.S. Cybersecurity, CompTIA Security+.
+    <a href="https://github.com/DakotaJ17/threat-hunt-console" target="_blank" rel="noopener">Source on GitHub</a>
+  </footer>
+
+  <script src="js/core.js"></script>
+  <script src="js/cases/tutorial.js"></script>
+  <script src="js/cases/driftridge.js"></script>
+  <script src="js/cases/corvid.js"></script>
+  <script src="js/cases/halcyon.js"></script>
+  <script src="js/cases/lattice.js"></script>
+  <script src="js/cases/emberridge.js"></script>
+  <script src="js/cases/quillstone.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/landing.js"></script>
+</body>
+</html>
